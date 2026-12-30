@@ -25,6 +25,12 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public void share(String text) {
+        Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+        startActivity(Intent.createChooser(i, "Rotayı paylaş"));
+    }
+
+    @JavascriptInterface
     public String version() {
         try { return getPackageManager().getPackageInfo(getPackageName(), 0).versionName; }
         catch (Exception e) { return "?"; }

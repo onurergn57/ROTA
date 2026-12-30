@@ -79,6 +79,12 @@ const maliyet=(l,y,g)=>`⛽ Yakıt: ${Math.round(l)} litre${y?', '+tl(y):' (tuta
 function maliyetKart(R){const t=k=>R.reduce((a,r)=>a+(r.leg?r.leg[k]:0),0);return route?`<div class="c">${maliyet(t('litre'),t('cost'),t('toll'))}</div>`:''}
 function sync(p){const a=p.stops[0].dep;if(a)Android.sync(String(p.id),p.stops.map(s=>s.q.split(',')[0]).join(' → '),a,end(p))}
 function syncAll(){plans.forEach(sync)}
+function paylas(){const R=calc(),t=k=>R.reduce((a,r)=>a+(r.leg?r.leg[k]:0),0);
+const duraklar=P.stops.map((s,i)=>{const r=R[i],n=r.arr&&s.dep?nights(r.arr,s.dep):0;
+return`${i+1}. ${s.q}${i&&r.arr?'\nVarış: '+fmt(r.arr):''}${s.dep?'\nÇıkış: '+fmt(s.dep):''}${n>0?'\n'+n+' gece':''}`}).join('\n\n');
+const c=P.stops.map(s=>s.ll.join(','));
+const link=`https://www.google.com/maps/dir/?api=1&travelmode=driving&origin=${c[0]}&destination=${c[c.length-1]}`+(c.length>2?'&waypoints='+encodeURIComponent(c.slice(1,-1).slice(0,9).join('|')):'');
+Android.share(`ROTA tatil planım\n\n${duraklar}\n\nToplam: ${Math.round(t('k'))} km, ${dur(t('total'))}\nTahmini yol masrafı: ${tl(t('cost')+t('toll'))}${t('cost')?'':' (yakıt hariç)'}\n\nHarita: ${link}`)}
 function calc(){const v=vehicle();let prev=null,km=0;const range=v.l?v.t/v.l*85:0;
 return P.stops.map((s,i)=>{const r={arr:'',leg:null,warn:''};
 if(i){const g=route&&route[i-1];if(g){const k=g.distance/1000,drive=g.duration/60*TYPES[v.type].f;
@@ -120,7 +126,7 @@ function summary(){const R=calc();if(!route)return alert('Önce tüm duraklara g
 let h=P.stops.map((s,i)=>{const r=R[i],g=r.leg;let x='';if(g){gecis+=g.toll;km+=g.k;min+=g.total;l+=g.litre;cost+=g.cost;x+=`<div class="arrow"><svg viewBox="0 0 40 50"><path fill="${ton(i-1)}" d="M13 0h14v27h13L20 50 0 27h13z"/></svg>${Math.round(g.k)} km, ${dur(g.total)}<small>Sürüş ${dur(g.drive)}, ${g.rests} dinlenme, ${g.fuels} yakıt molası${g.toll?`<br>Geçiş ücreti yaklaşık ${Math.round(g.toll)} TL`:''}</small></div>`}
 let stay='';if(r.arr&&s.dep){const n=nights(r.arr,s.dep);if(n>=0){stay=n?`${n+1} gün ${n} gece`:'Günübirlik';for(let d=0;d<n;d++){const t=new Date(r.arr.slice(0,10)+'T12:00');t.setDate(t.getDate()+d);all.push(`${++no}. gece: ${t.toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric'})}, ${esc(s.q)}`)}}}
 return x+`<div class="c stop"><small>${stay}</small><small>${i?'Giriş: '+fmt(r.arr):''}<br>${s.dep?'Çıkış: '+fmt(s.dep):''}</small><h2>${esc(s.q)}</h2><div class="w">${r.warn}</div></div>`}).join('');
-app.innerHTML=h+`<div class="c"><b>Toplam</b><br>${Math.round(km)} km<br>Yolda ${dur(min)}<br>${maliyet(l,cost,gecis)}<br>${no} gece konaklama<small>${all.join('<br>')}</small></div><button class="p" onclick="edit()">Planı düzenle</button>`}
+app.innerHTML=h+`<div class="c"><b>Toplam</b><br>${Math.round(km)} km<br>Yolda ${dur(min)}<br>${maliyet(l,cost,gecis)}<br>${no} gece konaklama<small>${all.join('<br>')}</small></div><button class="p" onclick="edit()">Planı düzenle</button> <button class="p" onclick="paylas()">📤 Rotayı paylaş</button>`}
 function exportView(){if(!P.stops.every(s=>s.ll))return alert('Önce tüm duraklara geçerli bir yer yaz.');page('exp','Google Haritalar’a aktar');
 app.innerHTML=`<div class="c">${P.stops.map((s,i)=>`<label class="pick"><input type="${i<2?'checkbox':'radio'}" class="x" value="${i}" ${i<2?'checked disabled':''} onclick="dot(this)">${i+1}. ${esc(s.q)}</label>`).join('')}<small>İlk iki konum her zaman aktarılır. Diğerlerini noktaya dokunarak seç veya bırak.</small><br><button class="p" onclick="send()">Google Haritalar’a aktar</button></div>`}
 function dot(e){if(e.type!=='radio')return;e.dataset.on=e.dataset.on?'':'1';e.checked=!!e.dataset.on}
