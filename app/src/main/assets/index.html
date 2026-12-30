@@ -45,10 +45,11 @@ function settings(){page('set','Ayarlar');app.innerHTML=`<div class="c"><b>Günc
 function yeniMi(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const f=(x[i]||0)-(y[i]||0);if(f)return f>0}return false}
 async function denetle(elle){const yaz=m=>{const e=$('#durum');if(elle&&e)e.textContent=m};
 if(REPO.startsWith('KULLANICI'))return yaz('GitHub adresi henüz ayarlanmadı.');yaz('Denetleniyor…');
-try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`);if(!r.ok)return yaz('Yayınlanmış sürüm bulunamadı.');
+try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{cache:'no-store'});if(!r.ok)return yaz('Yayınlanmış sürüm bulunamadı.');
 const j=await r.json(),v=j.tag_name.replace(/^v/i,''),apk=j.assets.find(a=>a.name.endsWith('.apk'));
-if(!apk||!yeniMi(v,Android.version()))return yaz('Uygulaman güncel.');yaz('Yeni sürüm var: '+v);
-if(!elle&&view!=='home')return;if(confirm(`Yeni sürüm var (${v}). Güncelleyeyim mi?`))location.href=apk.browser_download_url}
+const bilgi=`Yüklü: ${Android.version()}, GitHub’daki son sürüm: ${v}.`;
+if(!yeniMi(v,Android.version()))return yaz('Uygulaman güncel. '+bilgi);if(!apk)return yaz('Yeni sürümde APK dosyası yok. '+bilgi);yaz('Yeni sürüm var: '+v);
+if(!elle&&view!=='home')return;if(confirm(`Yeni sürüm var (${v}). Güncelleyeyim mi?`))Android.update(apk.browser_download_url)}
 catch(e){yaz('Denetlenemedi. İnternet bağlantını kontrol et.')}}
 function back(){if(!$('#ask').hidden){cevap('iptal');return true}if(!$('#modal').hidden){why(0);return true}if(view==='home')return false;if(view==='sum'||view==='exp')edit();else if(view!=='edit'||sig()===saved||!P.stops.some(s=>s.q))home();else $('#ask').hidden=false;return true}
 function home(){page('home','ROTA');const t=(f,n,d,c='')=>`<button class="c tile ${c}" onclick="${f}">${n}<small>${d}</small></button>`;

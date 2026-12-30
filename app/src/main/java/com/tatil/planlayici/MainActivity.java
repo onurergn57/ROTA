@@ -25,6 +25,15 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public void update(String url) { runOnUiThread(() -> Installer.start(this, url)); }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i.getBooleanExtra("guncelle", false)) web.evaluateJavascript("denetle(true)", null);
+    }
+
+    @JavascriptInterface
     public void share(String text) {
         Intent i = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
         startActivity(Intent.createChooser(i, "Rotayı paylaş"));
@@ -72,6 +81,7 @@ public class MainActivity extends Activity {
         String cal = "android.permission.READ_CALENDAR", write = "android.permission.WRITE_CALENDAR";
         requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
                 ? new String[]{cal, write, "android.permission.POST_NOTIFICATIONS"} : new String[]{cal, write}, 1);
+        UpdateJob.plan(this);
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
