@@ -41,7 +41,7 @@ const why=o=>$('#modal').hidden=!o;
 function theme(){const s=new Date().getHours();document.body.classList.toggle('dark',s>=19||s<7)}theme();setInterval(theme,60000);
 function cevap(c){$('#ask').hidden=true;if(c==='iptal')return;if(c==='evet')savePlan();home()}
 const REPO='onurergn57/ROTA';
-function settings(){page('set','Ayarlar');app.innerHTML=`<div class="c"><b>Güncelleme</b><small>Yüklü sürüm: ${Android.version()}</small><p id="durum"></p><button class="p" onclick="denetle(true)">Güncellemeleri denetle</button></div>`}
+function settings(){page('set','Ayarlar');app.innerHTML=`<div class="c"><b>Güncelleme</b><small>Yüklü sürüm: ${Android.version()}</small><p id="durum"></p><button class="p" onclick="denetle(true)">Güncellemeleri denetle</button></div><div class="c"><b>Hakkında</b><p>ONUR ERGÜN TARAFINDAN YAPAY ZEKA DESTEĞİ İLE GELİŞTİRİLMİŞTİR.</p><small>ROTA ${Android.version()}</small></div>`}
 function yeniMi(a,b){const x=a.split('.').map(Number),y=b.split('.').map(Number);for(let i=0;i<3;i++){const f=(x[i]||0)-(y[i]||0);if(f)return f>0}return false}
 async function denetle(elle){const yaz=m=>{const e=$('#durum');if(elle&&e)e.textContent=m};
 if(REPO.startsWith('KULLANICI'))return yaz('GitHub adresi henüz ayarlanmadı.');yaz('Denetleniyor…');
