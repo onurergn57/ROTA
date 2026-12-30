@@ -25,11 +25,12 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
-    public void update(String url) { runOnUiThread(() -> Installer.start(this, url)); }
+    public void update(String url, String version) { runOnUiThread(() -> Installer.download(this, url, version)); }
 
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        if (i.getBooleanExtra("kur", false)) Installer.install(this);
         if (i.getBooleanExtra("guncelle", false)) web.evaluateJavascript("denetle(true)", null);
     }
 
@@ -100,6 +101,7 @@ public class MainActivity extends Activity {
             }
         });
         setContentView(web);
+        if (getIntent().getBooleanExtra("kur", false)) Installer.install(this);
         try (InputStream in = getAssets().open("index.html")) {
             String html = new Scanner(in, "UTF-8").useDelimiter("\\A").next();
             web.loadDataWithBaseURL("https://tatil.planlayici.app/", html, "text/html", "UTF-8", null);

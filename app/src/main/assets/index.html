@@ -49,7 +49,7 @@ try{const r=await fetch(`https://api.github.com/repos/${REPO}/releases/latest`,{
 const j=await r.json(),v=j.tag_name.replace(/^v/i,''),apk=j.assets.find(a=>a.name.endsWith('.apk'));
 const bilgi=`Yüklü: ${Android.version()}, GitHub’daki son sürüm: ${v}.`;
 if(!yeniMi(v,Android.version()))return yaz('Uygulaman güncel. '+bilgi);if(!apk)return yaz('Yeni sürümde APK dosyası yok. '+bilgi);yaz('Yeni sürüm var: '+v);
-if(!elle&&view!=='home')return;if(confirm(`Yeni sürüm var (${v}). Güncelleyeyim mi?`))Android.update(apk.browser_download_url)}
+if(!elle&&view!=='home')return;if(confirm(`Yeni sürüm var (${v}). İndirip kurmak ister misin?`))Android.update(apk.browser_download_url,v)}
 catch(e){yaz('Denetlenemedi. İnternet bağlantını kontrol et.')}}
 function back(){if(!$('#ask').hidden){cevap('iptal');return true}if(!$('#modal').hidden){why(0);return true}if(view==='home')return false;if(view==='sum'||view==='exp')edit();else if(view!=='edit'||sig()===saved||!P.stops.some(s=>s.q))home();else $('#ask').hidden=false;return true}
 function home(){page('home','ROTA');const t=(f,n,d,c='')=>`<button class="c tile ${c}" onclick="${f}">${n}<small>${d}</small></button>`;

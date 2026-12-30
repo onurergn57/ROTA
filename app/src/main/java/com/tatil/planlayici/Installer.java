@@ -3,71 +3,109 @@ package com.tatil.planlayici;
 import android.app.*;
 import android.content.*;
 import android.content.pm.PackageInstaller;
+import android.database.Cursor;
 import android.net.Uri;
-import android.os.Build;
+import android.os.*;
 import android.provider.Settings;
 import android.widget.Toast;
 import java.io.*;
-import java.net.*;
 
 public class Installer extends BroadcastReceiver {
-    private static boolean busy;
+    private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("indirme", 0); }
 
-    static void start(Activity a, String url) {
-        if (busy || !url.startsWith("https://github.com/onurergn57/")) return;
+    private static int status(DownloadManager m, long id) {
+        try (Cursor q = m.query(new DownloadManager.Query().setFilterById(id))) {
+            return q != null && q.moveToFirst() ? q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : 0;
+        }
+    }
+
+    private static void toast(Context c, String s) {
+        new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, s, Toast.LENGTH_LONG).show());
+    }
+
+    static void download(Activity a, String url, String version) {
+        if (!url.startsWith("https://github.com/onurergn57/")) return;
+        DownloadManager m = a.getSystemService(DownloadManager.class);
+        long id = prefs(a).getLong("id", -1);
+        if (id != -1 && version.equals(prefs(a).getString("surum", ""))) {
+            int s = status(m, id);
+            if (s == DownloadManager.STATUS_SUCCESSFUL) { install(a); return; }
+            if (s == DownloadManager.STATUS_RUNNING || s == DownloadManager.STATUS_PENDING || s == DownloadManager.STATUS_PAUSED) {
+                toast(a, "Güncelleme iniyor. Bildirimlerden takip edebilirsin.");
+                return;
+            }
+        }
+        if (id != -1) m.remove(id);
+        id = m.enqueue(new DownloadManager.Request(Uri.parse(url))
+                .setTitle("ROTA " + version + " indiriliyor")
+                .setMimeType("application/vnd.android.package-archive")
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE)
+                .setDestinationInExternalFilesDir(a, null, "rota-" + version + ".apk"));
+        prefs(a).edit().putLong("id", id).putString("surum", version).apply();
+        toast(a, "İndirme arka planda başladı. Bitince bildirim gelecek.");
+    }
+
+    static void install(Activity a) {
+        long id = prefs(a).getLong("id", -1);
+        DownloadManager m = a.getSystemService(DownloadManager.class);
+        if (id == -1 || status(m, id) != DownloadManager.STATUS_SUCCESSFUL) return;
         if (Build.VERSION.SDK_INT >= 26 && !a.getPackageManager().canRequestPackageInstalls()) {
-            Toast.makeText(a, "Bu uygulamadan yüklemeye izin ver, sonra tekrar Güncellemeleri denetle.", Toast.LENGTH_LONG).show();
+            toast(a, "Yüklemeye izin ver, sonra Güncellemeleri denetle düğmesine tekrar bas.");
             a.startActivity(new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.getPackageName())));
             return;
         }
-        busy = true;
-        AlertDialog d = new AlertDialog.Builder(a).setTitle("ROTA").setMessage("Güncelleme indiriliyor…").setCancelable(false).show();
+        toast(a, "Kurulum hazırlanıyor…");
         new Thread(() -> {
             PackageInstaller pi = a.getPackageManager().getPackageInstaller();
-            int id = -1;
             try {
-                HttpURLConnection con = (HttpURLConnection) new URL(url).openConnection();
-                con.setConnectTimeout(20000);
-                con.setReadTimeout(30000);
-                int total = con.getContentLength();
-                id = pi.createSession(new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL));
-                try (PackageInstaller.Session s = pi.openSession(id)) {
-                    try (InputStream in = con.getInputStream(); OutputStream out = s.openWrite("apk", 0, -1)) {
+                int sid = pi.createSession(new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL));
+                try (PackageInstaller.Session s = pi.openSession(sid)) {
+                    try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(m.openDownloadedFile(id));
+                         OutputStream out = s.openWrite("apk", 0, -1)) {
                         byte[] buf = new byte[65536];
-                        long done = 0;
-                        int n, last = -1;
-                        while ((n = in.read(buf)) > 0) {
-                            out.write(buf, 0, n);
-                            done += n;
-                            int pc = total > 0 ? (int) (done * 100 / total) : 0;
-                            if (pc != last) {
-                                last = pc;
-                                a.runOnUiThread(() -> d.setMessage("Güncelleme indiriliyor… %" + pc));
-                            }
-                        }
-                        if (total > 0 && done < total) throw new IOException("eksik indirme");
+                        int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
                         s.fsync(out);
                     }
                     int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                    s.commit(PendingIntent.getBroadcast(a, id, new Intent(a, Installer.class), flags).getIntentSender());
+                    s.commit(PendingIntent.getBroadcast(a, sid, new Intent(a, Installer.class), flags).getIntentSender());
                 }
             } catch (Exception e) {
-                if (id != -1) try { pi.abandonSession(id); } catch (Exception ignored) { }
-                a.runOnUiThread(() -> Toast.makeText(a, "Güncelleme indirilemedi. Tekrar dene.", Toast.LENGTH_LONG).show());
+                toast(a, "Güncelleme kurulamadı. Tekrar dene.");
             }
-            busy = false;
-            a.runOnUiThread(() -> { try { d.dismiss(); } catch (Exception ignored) { } });
         }).start();
     }
 
     @Override
     public void onReceive(Context c, Intent i) {
-        int status = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
-        if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+        if (DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(i.getAction())) {
+            long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2);
+            if (id != prefs(c).getLong("id", -1)) return;
+            if (status(c.getSystemService(DownloadManager.class), id) != DownloadManager.STATUS_SUCCESSFUL) {
+                toast(c, "Güncelleme indirilemedi.");
+                return;
+            }
+            NotificationManager n = c.getSystemService(NotificationManager.class);
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                n.createNotificationChannel(new NotificationChannel("guncel", "Güncellemeler", NotificationManager.IMPORTANCE_DEFAULT));
+                b = new Notification.Builder(c, "guncel");
+            } else b = new Notification.Builder(c);
+            Intent open = new Intent(c, MainActivity.class).putExtra("kur", true)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            b.setSmallIcon(R.drawable.ic_fg).setContentTitle("ROTA " + prefs(c).getString("surum", "") + " indirildi")
+                    .setContentText("Güncellemek için dokun.").setAutoCancel(true)
+                    .setContentIntent(PendingIntent.getActivity(c, 3, open,
+                            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+            n.notify(3, b.build());
+            return;
+        }
+        int s = i.getIntExtra(PackageInstaller.EXTRA_STATUS, -999);
+        if (s == PackageInstaller.STATUS_PENDING_USER_ACTION) {
             Intent ask = i.getParcelableExtra(Intent.EXTRA_INTENT);
             if (ask != null) c.startActivity(ask.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
-        } else if (status != PackageInstaller.STATUS_SUCCESS && status != PackageInstaller.STATUS_FAILURE_ABORTED) {
-            Toast.makeText(c, "Kurulamadı: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE), Toast.LENGTH_LONG).show();
+        } else if (s != PackageInstaller.STATUS_SUCCESS && s != PackageInstaller.STATUS_FAILURE_ABORTED) {
+            toast(c, "Kurulamadı: " + i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE));
         }
     }
 }
