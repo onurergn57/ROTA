@@ -25,6 +25,15 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public boolean autoOpenAllowed() { return android.provider.Settings.canDrawOverlays(this); }
+
+    @JavascriptInterface
+    public void autoOpenSettings() {
+        runOnUiThread(() -> startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                Uri.parse("package:" + getPackageName()))));
+    }
+
+    @JavascriptInterface
     public String answers() {
         android.content.SharedPreferences p = getSharedPreferences("cevap", 0);
         String o = new org.json.JSONObject(p.getAll()).toString();

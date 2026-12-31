@@ -62,7 +62,8 @@ public class UpdateJob extends JobService {
             b = new Notification.Builder(this, "guncel");
         } else b = new Notification.Builder(this);
         b.setSmallIcon(R.drawable.ic_fg).setContentTitle("ROTA güncellemesi var: " + v)
-                .setContentText("İndirip kurmak için dokun.").setAutoCancel(true)
+                .setContentText("İndirip kurmak için dokun.")
+                .setStyle(new Notification.BigTextStyle().bigText(j.optString("body", "") + "\nİndirip kurmak için dokun.")).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(this, 2,
                         new Intent(this, MainActivity.class).putExtra("guncelle", true)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_IMMUTABLE));

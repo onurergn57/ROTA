@@ -78,6 +78,22 @@ public class Installer extends BroadcastReceiver {
 
     @Override
     public void onReceive(Context c, Intent i) {
+        if (Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) {
+            Intent app = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            if (Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(c)) {
+                try { c.startActivity(app); } catch (Exception ignored) { }
+            }
+            NotificationManager n = c.getSystemService(NotificationManager.class);
+            Notification.Builder b;
+            if (Build.VERSION.SDK_INT >= 26) {
+                n.createNotificationChannel(new NotificationChannel("guncel", "Güncellemeler", NotificationManager.IMPORTANCE_DEFAULT));
+                b = new Notification.Builder(c, "guncel");
+            } else b = new Notification.Builder(c);
+            b.setSmallIcon(R.drawable.ic_fg).setContentTitle("ROTA güncellendi").setContentText("Açmak için dokun.")
+                    .setAutoCancel(true).setContentIntent(PendingIntent.getActivity(c, 4, app, PendingIntent.FLAG_IMMUTABLE));
+            n.notify(3, b.build());
+            return;
+        }
         if (DownloadManager.ACTION_DOWNLOAD_COMPLETE.equals(i.getAction())) {
             long id = i.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -2);
             if (id != prefs(c).getLong("id", -1)) return;
