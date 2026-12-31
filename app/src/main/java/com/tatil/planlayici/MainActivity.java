@@ -25,6 +25,18 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public void valiz(String id, boolean started, String missing) {
+        getSharedPreferences("valiz", 0).edit().putString(id, (started ? "1" : "0") + missing).apply();
+    }
+
+    @JavascriptInterface
+    public String openRequest() {
+        String id = getIntent().getStringExtra("valiz");
+        getIntent().removeExtra("valiz");
+        return id == null ? "" : id;
+    }
+
+    @JavascriptInterface
     public boolean autoOpenAllowed() { return android.provider.Settings.canDrawOverlays(this); }
 
     @JavascriptInterface
@@ -53,6 +65,8 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        setIntent(i);
+        web.evaluateJavascript("bak()", null);
         if (i.getBooleanExtra("kur", false)) Installer.install(this);
         if (i.getBooleanExtra("guncelle", false)) web.evaluateJavascript("denetle(true)", null);
     }
