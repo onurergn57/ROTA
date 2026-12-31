@@ -24,8 +24,7 @@ public class Reminder extends BroadcastReceiver {
 
     private static void schedule(Context c, String id, String title, long start) {
         if (start > System.currentTimeMillis())
-            c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP,
-                    start - 86400000L, alarm(c, id, title));
+            exact(c, start - 86400000L, alarm(c, id, title));
     }
 
     private static PendingIntent ask(Context c, String id, String title) {
@@ -35,7 +34,7 @@ public class Reminder extends BroadcastReceiver {
 
     private static void askLater(Context c, String id, String title, long end) {
         if (end > System.currentTimeMillis())
-            c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, ask(c, id, title));
+            exact(c, end, ask(c, id, title));
     }
 
     private static Notification.Action answer(Context c, String id, String value, String label) {
@@ -52,7 +51,14 @@ public class Reminder extends BroadcastReceiver {
     private static void twoDays(Context c, String id, String title, long start) {
         long at = start - 2 * 86400000L;
         if (at > System.currentTimeMillis())
-            c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, early(c, id, title));
+            exact(c, at, early(c, id, title));
+    }
+
+    private static void exact(Context c, long time, PendingIntent p) {
+        AlarmManager a = c.getSystemService(AlarmManager.class);
+        if (Build.VERSION.SDK_INT < 31 || a.canScheduleExactAlarms())
+            a.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, p);
+        else a.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, p);
     }
 
     static synchronized void sync(Context c, String id, String title, String start, String end) {
