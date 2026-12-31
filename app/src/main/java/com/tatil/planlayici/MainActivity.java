@@ -125,7 +125,7 @@ public class MainActivity extends Activity {
         String cal = "android.permission.READ_CALENDAR", write = "android.permission.WRITE_CALENDAR";
         requestPermissions(android.os.Build.VERSION.SDK_INT >= 33
                 ? new String[]{cal, write, "android.permission.POST_NOTIFICATIONS"} : new String[]{cal, write}, 1);
-        UpdateJob.plan(this);
+        try { UpdateJob.plan(this); } catch (Exception ignored) { }
         web = new WebView(this);
         web.getSettings().setJavaScriptEnabled(true);
         web.getSettings().setDomStorageEnabled(true);
