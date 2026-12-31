@@ -3,5 +3,5 @@ android {
     namespace 'com.tatil.planlayici'
     compileSdk 34
     buildTypes { debug { applicationIdSuffix ".test"; manifestPlaceholders = [ad: "ROTA Deneme"] } }
-    defaultConfig { applicationId "com.tatil.planlayici"; minSdk 24; targetSdk 34; versionCode 14; versionName "2.3"; manifestPlaceholders = [ad: "ROTA"] }
+    defaultConfig { applicationId "com.tatil.planlayici"; minSdk 24; targetSdk 34; versionCode 16; versionName "2.5"; manifestPlaceholders = [ad: "ROTA"] }
 }

@@ -100,6 +100,8 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
+        getWindow().setStatusBarColor(0xFF1B2E44);
+        getWindow().setNavigationBarColor(0xFF121A2C);
         setContentView(web);
         if (getIntent().getBooleanExtra("kur", false)) Installer.install(this);
         try (InputStream in = getAssets().open("index.html")) {
