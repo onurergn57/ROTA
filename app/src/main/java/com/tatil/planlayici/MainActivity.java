@@ -25,6 +25,12 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public int progress(String version) { return Installer.progress(this, version); }
+
+    @JavascriptInterface
+    public void install() { runOnUiThread(() -> Installer.install(this)); }
+
+    @JavascriptInterface
     public void valiz(String id, boolean started, String missing) {
         getSharedPreferences("valiz", 0).edit().putString(id, (started ? "1" : "0") + missing).apply();
     }

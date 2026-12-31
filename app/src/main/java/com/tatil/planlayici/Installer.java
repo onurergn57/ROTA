@@ -23,13 +23,27 @@ public class Installer extends BroadcastReceiver {
         new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(c, s, Toast.LENGTH_LONG).show());
     }
 
+    static int progress(Context c, String version) {
+        long id = prefs(c).getLong("id", -1);
+        if (id == -1 || !version.equals(prefs(c).getString("surum", ""))) return -1;
+        try (Cursor q = c.getSystemService(DownloadManager.class).query(new DownloadManager.Query().setFilterById(id))) {
+            if (q == null || !q.moveToFirst()) return -1;
+            int s = q.getInt(q.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+            if (s == DownloadManager.STATUS_SUCCESSFUL) return 100;
+            if (s == DownloadManager.STATUS_FAILED) return -1;
+            long done = q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+            long total = q.getLong(q.getColumnIndexOrThrow(DownloadManager.COLUMN_TOTAL_SIZE_BYTES));
+            return total > 0 ? (int) Math.min(99, done * 100 / total) : 0;
+        }
+    }
+
     static void download(Activity a, String url, String version) {
-        if (!url.startsWith("https://github.com/onurergn57/")) return;
+        if (!url.toLowerCase(java.util.Locale.ROOT).startsWith("https://github.com/onurergn57/")) { toast(a, "İndirme adresi tanınmadı."); return; }
         DownloadManager m = a.getSystemService(DownloadManager.class);
         long id = prefs(a).getLong("id", -1);
         if (id != -1 && version.equals(prefs(a).getString("surum", ""))) {
             int s = status(m, id);
-            if (s == DownloadManager.STATUS_SUCCESSFUL) { install(a); return; }
+            if (s == DownloadManager.STATUS_SUCCESSFUL) return;
             if (s == DownloadManager.STATUS_RUNNING || s == DownloadManager.STATUS_PENDING || s == DownloadManager.STATUS_PAUSED) {
                 toast(a, "Güncelleme iniyor. Bildirimlerden takip edebilirsin.");
                 return;
@@ -84,6 +98,8 @@ public class Installer extends BroadcastReceiver {
                 try { c.startActivity(app); } catch (Exception ignored) { }
             }
             NotificationManager n = c.getSystemService(NotificationManager.class);
+            n.cancel(3);
+            if (Build.VERSION.SDK_INT < 29 || Settings.canDrawOverlays(c)) return;
             Notification.Builder b;
             if (Build.VERSION.SDK_INT >= 26) {
                 n.createNotificationChannel(new NotificationChannel("guncel", "Güncellemeler", NotificationManager.IMPORTANCE_DEFAULT));
