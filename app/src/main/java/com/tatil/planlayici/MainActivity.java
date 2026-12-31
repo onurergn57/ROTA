@@ -25,6 +25,20 @@ public class MainActivity extends Activity {
     }
 
     @JavascriptInterface
+    public String answers() {
+        android.content.SharedPreferences p = getSharedPreferences("cevap", 0);
+        String o = new org.json.JSONObject(p.getAll()).toString();
+        p.edit().clear().apply();
+        return o;
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.tara&&tara()", null);
+    }
+
+    @JavascriptInterface
     public void update(String url, String version) { runOnUiThread(() -> Installer.download(this, url, version)); }
 
     @Override

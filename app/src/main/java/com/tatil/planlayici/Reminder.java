@@ -28,9 +28,26 @@ public class Reminder extends BroadcastReceiver {
                     start - 86400000L, alarm(c, id, title));
     }
 
+    private static PendingIntent ask(Context c, String id, String title) {
+        Intent i = new Intent(c, Reminder.class).setData(Uri.parse("rota://son/" + id)).putExtra("title", title).putExtra("son", id);
+        return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    private static void askLater(Context c, String id, String title, long end) {
+        if (end > System.currentTimeMillis())
+            c.getSystemService(AlarmManager.class).setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, end, ask(c, id, title));
+    }
+
+    private static Notification.Action answer(Context c, String id, String value, String label) {
+        Intent i = new Intent(c, Reminder.class).setData(Uri.parse("rota://cevap/" + id + "/" + value))
+                .putExtra("id", id).putExtra("cevap", value);
+        return new Notification.Action.Builder(0, label, PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_IMMUTABLE)).build();
+    }
+
     static synchronized void sync(Context c, String id, String title, String start, String end) {
         String key = title + "|" + start + "|" + end;
         String[] old = prefs(c).getString(id, "").split("\n");
+        askLater(c, id, title, millis(end));
         boolean same = old.length == 3 && old[0].equals(key);
         if (same && !old[1].equals("-1")) return;
         long event = -1;
@@ -63,6 +80,7 @@ public class Reminder extends BroadcastReceiver {
         String[] old = prefs(c).getString(id, "").split("\n");
         if (old.length == 3) deleteEvent(c, old[1]);
         c.getSystemService(AlarmManager.class).cancel(alarm(c, id, ""));
+        c.getSystemService(AlarmManager.class).cancel(ask(c, id, ""));
         prefs(c).edit().remove(id).apply();
     }
 
@@ -71,19 +89,34 @@ public class Reminder extends BroadcastReceiver {
         if (Intent.ACTION_BOOT_COMPLETED.equals(i.getAction())) {
             for (Map.Entry<String, ?> e : prefs(c).getAll().entrySet()) {
                 String[] p = e.getValue().toString().split("\n");
-                if (p.length == 3) schedule(c, e.getKey(), p[0].split("\\|")[0], Long.parseLong(p[2]));
+                if (p.length == 3) {
+                    String[] k = p[0].split("\\|");
+                    schedule(c, e.getKey(), k[0], Long.parseLong(p[2]));
+                    askLater(c, e.getKey(), k[0], millis(k[2]));
+                }
             }
             return;
         }
         NotificationManager n = c.getSystemService(NotificationManager.class);
+        String cevap = i.getStringExtra("cevap"), son = i.getStringExtra("son");
+        if (cevap != null) {
+            String id = i.getStringExtra("id");
+            c.getSharedPreferences("cevap", 0).edit().putString(id, cevap).apply();
+            n.cancel(("son" + id).hashCode());
+            return;
+        }
         Notification.Builder b;
         if (Build.VERSION.SDK_INT >= 26) {
             n.createNotificationChannel(new NotificationChannel("yol", "Yolculuk hatırlatma", NotificationManager.IMPORTANCE_HIGH));
             b = new Notification.Builder(c, "yol");
         } else b = new Notification.Builder(c);
+        if (son != null) {
+            b.addAction(answer(c, son, "1", "Yapıldı")).addAction(answer(c, son, "0", "Yapılmadı"));
+        }
         b.setSmallIcon(R.drawable.ic_fg).setContentTitle("Yarın yola çıkacaksın!")
                 .setContentText(i.getStringExtra("title")).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE));
-        n.notify(i.getDataString().hashCode(), b.build());
+        if (son != null) b.setContentTitle("Bu tatil yapıldı mı?");
+        n.notify(son != null ? ("son" + son).hashCode() : i.getDataString().hashCode(), b.build());
     }
 }

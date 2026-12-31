@@ -49,5 +49,5 @@ if ($LASTEXITCODE -ne 0) {
   git -C $gecici commit -m "ROTA $ver"; Kontrol 'Kod kaydedilemedi.'
   git -C $gecici push; Kontrol 'Kod yuklenemedi.'
 }
-gh release create $etiket $apk --repo $repo --title "ROTA $ver" --notes "ROTA $ver"; Kontrol 'Yayinlanamadi.'
+gh release create $etiket $apk --repo $repo --title "ROTA $ver" --notes-file NOTLAR.txt; Kontrol 'Yayinlanamadi.'
 Write-Host "TAMAM: $etiket yayinda." -ForegroundColor Green
